@@ -142,6 +142,32 @@ values as `application.properties`.
 8. **Purchase tickets** – `POST /api/orders/purchase` with attendee token.
 9. **Verify in DB** – check `orders`, `tickets`, and `ticket_types.available` values.
 
+### API tests (Postman/Newman)
+The flow above is automated as a Postman collection in `postman/`, run with
+[Newman](https://github.com/postmanlabs/newman) so it can execute headlessly
+in CI, not just by hand in the Postman app.
+
+- `postman/event-platform.postman_collection.json` – 14 requests, 25
+  assertions: the 9-step flow above end to end, plus 5 negative cases
+  (no token, wrong role, invalid body, buying more tickets than exist,
+  an unknown event id).
+- `postman/local.postman_environment.json` – sets `baseUrl` for a locally
+  running instance.
+- Test emails are generated per run (`organizer.<timestamp>@example.com`),
+  so re-running never fails on "user already exists."
+
+Run it yourself against a running instance (`mvn spring-boot:run` or
+`docker compose up`, see above) with:
+
+```bash
+npx newman run postman/event-platform.postman_collection.json \
+  -e postman/local.postman_environment.json
+```
+
+It also runs automatically in GitHub Actions on every push and PR (see
+`.github/workflows/ci.yml`, job `postman-api-tests`), against a real
+Postgres service container with the schema applied fresh each run.
+
 ### Notes & Next Steps
 - This backend is prepared for a future React frontend to consume the APIs.
 - You can extend it with:
